@@ -140,6 +140,7 @@ void ProgramManager::Save(const std::string& fileName) {
 void ProgramManager::ListProgram(std::ostream& stream, int first, int last) const {
     int lastLineNum = -1;
     for (const auto& [lineNum, stmt] : m_programLines) {
+        if (lineNum <= 0) continue;
         if (first != -1 && lineNum < first) continue;
         if (last  != -1 && lineNum > last)  break;
 

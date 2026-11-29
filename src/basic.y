@@ -146,10 +146,12 @@ line
     | command '\n' {
         take_stmt($1)->Execute(env);
     }
-    /* All direct commands (those without an explicit line number) default to line number 0. */
+    /* All direct commands are exuected as line 0 using Run. This allow for multi statement
+     direct commands. */
     | stmtlist '\n' {
+        env.GetProgramManager().SetCurrentParseLineNumber(0); // not needed, but improves readability.
         env.GetProgramManager().AddStatementToCurrentLine(take_stmt($1));
-        env.GetProgramManager().Run();
+        env.GetProgramManager().Run(); // allow for multi line statements
         env.GetProgramManager().DeleteLines(0, 0);
     }
     | INTEGER KW_DATA constlist '\n' {
@@ -231,18 +233,6 @@ command
         $$ = new_stmt(std::make_shared<Statement>(
             [filename](const std::vector<Variant>& args, Environment& env) {
                 env.GetProgramManager().SetPendingSave(filename);
-            }));
-    }
-    | KW_TRON {
-        $$ = new_stmt(std::make_shared<Statement>(
-            [](const std::vector<Variant>& args, Environment& env) {
-                env.GetProgramManager().Tron();
-            }));
-    }
-    | KW_TROFF {
-        $$ = new_stmt(std::make_shared<Statement>(
-            [](const std::vector<Variant>& args, Environment& env) {
-                env.GetProgramManager().Troff();
             }));
     }
     ;
@@ -808,6 +798,20 @@ statement
 
         $$ = new_stmt(wendStatement);
     }
+    | KW_TRON {
+        $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
+            [](const std::vector<Variant>&, Environment& env) {
+               env.GetProgramManager().Tron();
+            },
+            [](const std::vector<ExpressionPtr>&) { return "TRON"; }));        
+    }
+    | KW_TROFF {
+        $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
+            [](const std::vector<Variant>&, Environment& env) {
+               env.GetProgramManager().Troff();
+            },
+            [](const std::vector<ExpressionPtr>&) { return "TROFF"; }));    
+    }    
     ;
 
 /* ── PRINT item list ────────────────────────────────────────────────────── */

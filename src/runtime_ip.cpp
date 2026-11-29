@@ -78,7 +78,7 @@ bool RuntimeIP::Goto(ProgramLineMap& programLines, int lineNumber)
 void RuntimeIP::Debug(ProgramLineMap& programLines) const {
     if (Valid(programLines)) {
         if (StatementPtr stmt = m_statement.lock()) {
-            std::cout << m_lineNumber << ": " << stmt->List() << "\n";
+            std::cout << m_lineNumber << ": " << stmt->List(false) << "\n";
         }
     }
 }

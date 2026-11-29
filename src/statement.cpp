@@ -44,11 +44,11 @@ void Statement::Execute(Environment& env) {
     m_statementFn(args, env);
 }
 
-std::string Statement::List() const { 
+std::string Statement::List(bool all) const { 
     std::string s;
     if (m_listFn) s = m_listFn(m_argExprs);
 
-    if (GetNextStatement()) {
+    if (all && GetNextStatement()) {
         std::string nextList = GetNextStatement()->List();
         if (!nextList.empty()) {
             if (!s.empty()) s += " : ";

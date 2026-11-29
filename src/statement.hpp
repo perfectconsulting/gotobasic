@@ -50,7 +50,7 @@ public:
     explicit Statement(StatementFn action);
 
     void        Execute(Environment& env);
-    std::string List() const;
+    std::string List(bool all = true) const;
 
     void SetNextStatement(StatementPtr next) { m_nextStatement = std::move(next); }
     StatementPtr GetNextStatement() const { return m_nextStatement; }

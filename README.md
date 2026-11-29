@@ -1,6 +1,6 @@
 # GOTO BASIC
 
-A line-numbered BASIC interpreter written in C++17, using **Flex** for lexing and **Bison** for parsing. It's loosely modelled on **Dartmouth BASIC** (the classic dialect behind most 1970s/80s microcomputer BASICs), with a handful of personal extensions layered on top — most notably `WHILE`/`WEND`, `TRON`/`TROFF`, auto-dimensioning of arrays, and a few interpreter housekeeping commands (`LOAD`, `SAVE`, `NEW`, `CLS`, etc).
+A line-numbered BASIC interpreter written in C++17, using **Flex** for lexing and **Bison** for parsing. It's loosely modelled on **Dartmouth BASIC** (the classic dialect behind most 1970s/80s microcomputer BASICs), with a handful of personal extensions layered on top — most notably `WHILE`/`WEND`, `TRON`/`TROFF`, `CLS`, auto-dimensioning of arrays, and a few interpreter housekeeping commands (`LOAD`, `SAVE`, `NEW`, `DELETE` etc.).
 
 You type in a program line by line, each line starting with a line number, and `RUN` it — exactly like BASIC on a 1970s/80s minicomputer or microcomputer terminal.
 
@@ -78,7 +78,7 @@ A program is a series of lines, each beginning with an integer line number, e.g.
 - Keywords are case-insensitive (`print`, `Print` and `PRINT` are all the same token).
 - String variable names end in `$` (e.g. `A$`, `NAME$`); numeric variable names don't.
 - `REM` (or a line starting with `REM`) marks the rest of the line as a comment.
-- Lines typed without a leading line number are executed immediately rather than stored (this is how the interactive commands like `LIST`, `RUN`, `LOAD`, `SAVE` work).
+- Lines typed without a leading line number are executed immediately rather than stored (this is how the interactive commands like `LIST`, `RUN`, `LOAD`, `SAVE`, `NEW` work).
 
 ## Data types
 
@@ -119,8 +119,6 @@ These aren't stored as part of a numbered program — typing them (without a lea
 | `DELETE` | `DELETE <line>` / `DELETE <start>,<end>` | Deletes a line or range of lines from the program. |
 | `LOAD` | `LOAD "<file>"` | Loads a program from a file on disk. |
 | `SAVE` | `SAVE "<file>"` | Saves the current program to a file on disk. |
-| `TRON` | `TRON` | Turns on execution tracing (echoes line numbers as they run). |
-| `TROFF` | `TROFF` | Turns off execution tracing. |
 
 ### Program statements
 
@@ -151,9 +149,11 @@ These are the statements you build numbered program lines out of.
 | `CLS` | `CLS` | Clears the screen. |
 | `DIM`/auto-dim | *(see extensions)* | Arrays used without a prior `DIM` are auto-dimensioned. |
 | `END` | `END` | Ends program execution. |
-| `STOP` | `STOP` | Halts program execution (equivalent effect to `END`, conventionally used mid-program). |
+| `STOP` | `STOP` | Halts program execution (equivalent effect to `END` but with a warning message.). |
 | `EXIT` | `EXIT` | Exits the interpreter itself. |
 | `REM` | `REM <comment text>` | A comment; the rest of the line is ignored. |
+| `TRON` | `TRON` | Turns on single step execution tracing - any key to step to the next statment. |
+| `TROFF` | `TROFF` | Turns off execution tracing. |
 
 ## Built-in functions
 
