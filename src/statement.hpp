@@ -34,7 +34,7 @@ namespace Basic {
 class Environment;
 
 using StatementFn    = std::function<void(const std::vector<Variant>&, Environment&)>;
-using StmtListFn     = std::function<std::string(const std::vector<ExpressionPtr>&)>;
+using StmtListFn     = std::function<std::string(const std::vector<ExpressionPtr>&, Environment&)>;
 
 // Statement defers Execute()/List() to a captured lambda rather than
 // having a fresh class per kind of statement. m_argExprs are evaluated
@@ -50,7 +50,7 @@ public:
     explicit Statement(StatementFn action);
 
     void        Execute(Environment& env);
-    std::string List(bool all = true) const;
+    std::string List(Environment& env) const;
 
     void SetNextStatement(StatementPtr next) { m_nextStatement = std::move(next); }
     StatementPtr GetNextStatement() const { return m_nextStatement; }

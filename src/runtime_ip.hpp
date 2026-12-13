@@ -49,16 +49,16 @@ public:
     // edited, NEW, or a fresh LOAD) rather than dereferencing a dangling
     // pointer.
     StatementPtr GetStatement() const { return m_statement.lock(); }
+    WeakStatementPtr GetWeakStatement() const { return m_statement; }
     void SetStatement(const StatementPtr& stmt) { m_statement = stmt; }
 
     bool Valid(ProgramLineMap& programLines) const;
     bool Next(ProgramLineMap& programLines);
     bool Goto(ProgramLineMap& programLines, int lineNumber);
-    void Debug(ProgramLineMap& programLines) const;
 
 private:
     int m_lineNumber = -1;
-    std::weak_ptr<Statement> m_statement;
+    WeakStatementPtr m_statement;
 };
 
 } // namespace Basic

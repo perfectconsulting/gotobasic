@@ -44,12 +44,11 @@ void Statement::Execute(Environment& env) {
     m_statementFn(args, env);
 }
 
-std::string Statement::List(bool all) const { 
-    std::string s;
-    if (m_listFn) s = m_listFn(m_argExprs);
+std::string Statement::List(Environment& env) const { 
+    std::string s = env.GetProgramManager().DecorateListString(m_listFn(m_argExprs, env), this);
 
-    if (all && GetNextStatement()) {
-        std::string nextList = GetNextStatement()->List();
+    if (GetNextStatement()) {
+        std::string nextList = GetNextStatement()->List(env);
         if (!nextList.empty()) {
             if (!s.empty()) s += " : ";
             s += nextList;

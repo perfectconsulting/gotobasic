@@ -58,7 +58,7 @@ static bool ParseLine(const std::string& line, Basic::Environment& env) {
     } catch (ParseErrorReported&) {
         result = false;
     } catch (std::runtime_error& e) {
-        std::cout << "Runtime error: " << e.what() << "\n";
+        std::cout << "Runtime error: " << e.what() << std::endl;
         result = false;
     }
     yy_delete_buffer(buf);

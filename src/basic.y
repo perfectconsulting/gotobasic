@@ -151,7 +151,7 @@ line
     | stmtlist '\n' {
         env.GetProgramManager().SetCurrentParseLineNumber(0); // not needed, but improves readability.
         env.GetProgramManager().AddStatementToCurrentLine(take_stmt($1));
-        env.GetProgramManager().Run(); // allow for multi line statements
+        env.GetProgramManager().Run(false); // allow for multi line statements
         env.GetProgramManager().DeleteLines(0, 0);
     }
     | INTEGER KW_DATA constlist '\n' {
@@ -335,7 +335,7 @@ statement
             [target](const std::vector<Variant>& args, Environment& env) {
                 env.Assign(target, args[0]);
             },
-            [target](const std::vector<ExpressionPtr>& args) {
+            [target](const std::vector<ExpressionPtr>& args, Environment& env) {
                 return "LET " + target.List() + " = " + args[0]->List();
             }));
     }
@@ -346,7 +346,7 @@ statement
             [target](const std::vector<Variant>& args, Environment& env) {
                 env.Assign(target, args[0]);
             },
-            [target](const std::vector<ExpressionPtr>& args) {
+            [target](const std::vector<ExpressionPtr>& args, Environment& env) {
                 return "LET " + target.List() + " = " + args[0]->List();
             }));
     }
@@ -389,9 +389,9 @@ statement
                         }
                     }
                 }
-                if (newline) std::cout << '\n';
+                if (newline) std::cout << std::endl;
             },
-            [items, newline](const std::vector<ExpressionPtr>& args) {
+            [items, newline](const std::vector<ExpressionPtr>& args, Environment& env) {
                 std::string s = "PRINT";
                 for (size_t i = 0; i < items.size(); ++i) {
                     const auto& item = items[i];
@@ -400,7 +400,6 @@ statement
                     if (item.semicolon) s += ";";
                     if (item.comma)     s += ",";
                 }
-                if (!newline && items.empty()) s += ";";
                 return s;
             }));
     }
@@ -434,7 +433,7 @@ statement
                     env.Assign(targets[i], val);
                 }
             },
-            [prompt, targets](const std::vector<ExpressionPtr>&) {
+            [prompt, targets](const std::vector<ExpressionPtr>&, Environment&) {
                 std::string s = "INPUT";
                 if (prompt != "? ")
                     s += " \"" + prompt + "\",";
@@ -454,9 +453,9 @@ statement
                 else if (elseBranch)
                     env.GetProgramManager().SetRuntimeStatement(elseBranch);
             },
-            [thenBranch, elseBranch](const std::vector<ExpressionPtr>& args) {
-                std::string s = "IF " + args[0]->List() + " THEN " + thenBranch->List();
-                if (elseBranch) s += " ELSE " + elseBranch->List();
+            [thenBranch, elseBranch](const std::vector<ExpressionPtr>& args, Environment& env) {
+                std::string s = "IF " + args[0]->List() + " THEN " + thenBranch->List(env);
+                if (elseBranch) s += " ELSE " + elseBranch->List(env);
                 return s;
             }));
     }
@@ -470,9 +469,9 @@ statement
                 else if (elseBranch)
                     env.GetProgramManager().SetRuntimeStatement(elseBranch);
             },
-            [thenBranch, elseBranch](const std::vector<ExpressionPtr>& args) {
-                std::string s = "IF " + args[0]->List() + " THEN " + thenBranch->List();
-                if (elseBranch) s += " ELSE " + elseBranch->List();
+            [thenBranch, elseBranch](const std::vector<ExpressionPtr>& args, Environment& env) {
+                std::string s = "IF " + args[0]->List() + " THEN " + thenBranch->List(env);
+                if (elseBranch) s += " ELSE " + elseBranch->List(env);
                 return s;
             }));
     }
@@ -483,7 +482,7 @@ statement
             [targetLine](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Goto(targetLine);
             },
-            [targetLine](const std::vector<ExpressionPtr>&) {
+            [targetLine](const std::vector<ExpressionPtr>&, Environment&) {
                 return "GOTO " + std::to_string(targetLine);
             });
         StatementPtr elseBranch = nullptr;
@@ -494,9 +493,9 @@ statement
                 else if (elseBranch)
                     env.GetProgramManager().SetRuntimeStatement(elseBranch);
             },
-            [thenBranch, elseBranch](const std::vector<ExpressionPtr>& args) {
-                std::string s = "IF " + args[0]->List() + " THEN " + thenBranch->List();
-                if (elseBranch) s += " ELSE " + elseBranch->List();
+            [thenBranch, elseBranch](const std::vector<ExpressionPtr>& args, Environment& env) {
+                std::string s = "IF " + args[0]->List() + " THEN " + thenBranch->List(env);
+                if (elseBranch) s += " ELSE " + elseBranch->List(env);
                 return s;
             }));
     }
@@ -507,7 +506,7 @@ statement
             [lineNumber](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Goto(lineNumber);
             },
-            [lineNumber](const std::vector<ExpressionPtr>&) {
+            [lineNumber](const std::vector<ExpressionPtr>&, Environment&) {
                 return "GOTO " + std::to_string(lineNumber);
             }));
     }
@@ -517,7 +516,7 @@ statement
             [lineNumber](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Gosub(lineNumber);
             },
-            [lineNumber](const std::vector<ExpressionPtr>&) {
+            [lineNumber](const std::vector<ExpressionPtr>&, Environment&) {
                 return "GOSUB " + std::to_string(lineNumber);
             }));
     }
@@ -530,7 +529,7 @@ statement
                 if (idx >= 0 && idx < static_cast<Integer>(lines.size()))
                     env.GetProgramManager().Goto(lines[idx]);
             },
-            [lines](const std::vector<ExpressionPtr>& args) {
+            [lines](const std::vector<ExpressionPtr>& args, Environment& env) {
                 std::string s = "ON " + args[0]->List() + " GOTO ";
                 for (size_t i = 0; i < lines.size(); ++i) {
                     if (i > 0) s += ", ";
@@ -548,7 +547,7 @@ statement
                 if (idx >= 0 && idx < static_cast<Integer>(lines.size()))
                     env.GetProgramManager().Gosub(lines[idx]);
             },
-            [lines](const std::vector<ExpressionPtr>& args) {
+            [lines](const std::vector<ExpressionPtr>& args, Environment& env) {
                 std::string s = "ON " + args[0]->List() + " GOSUB ";
                 for (size_t i = 0; i < lines.size(); ++i) {
                     if (i > 0) s += ", ";
@@ -562,7 +561,7 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Return();
             },
-            [](const std::vector<ExpressionPtr>&) { return "RETURN"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "RETURN"; }));
     }
     /* FOR / NEXT – loop variable is an assignment target. Uses Value throughout so
        fractional STEP values work correctly. */
@@ -578,7 +577,7 @@ statement
 
                 env.GetProgramManager().For(target.name, startVal, limitVal, stepVal);
             },
-            [target](const std::vector<ExpressionPtr>& args) {
+            [target](const std::vector<ExpressionPtr>& args, Environment& env) {
                 return "FOR " + target.List() + " = " + args[0]->List() + " TO " + args[1]->List();
             }));
     }
@@ -594,7 +593,7 @@ statement
 
                 env.GetProgramManager().For(target.name, startVal, limitVal, stepVal);
             },
-            [target](const std::vector<ExpressionPtr>& args) {
+            [target](const std::vector<ExpressionPtr>& args, Environment& env) {
                 return "FOR " + target.List() + " = " + args[0]->List() + " TO " + args[1]->List()
                        + " STEP " + args[2]->List();
             }));
@@ -604,7 +603,7 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Next("");
             },
-            [](const std::vector<ExpressionPtr>&) { return std::string("NEXT"); }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return std::string("NEXT"); }));
     }
     | KW_NEXT IDENTIFIER {
         std::string variable = *$2;
@@ -613,7 +612,7 @@ statement
             [variable](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Next(variable);
             },
-            [variable](const std::vector<ExpressionPtr>&) {
+            [variable](const std::vector<ExpressionPtr>&, Environment&) {
                 return "NEXT " + variable;
             }));
     }
@@ -630,7 +629,7 @@ statement
                     env.DimArray(decl.name, dims);
                 }
             },
-            [decls](const std::vector<ExpressionPtr>&) {
+            [decls](const std::vector<ExpressionPtr>&, Environment&) {
                 std::string s = "DIM ";
                 for (size_t i = 0; i < decls.size(); ++i) {
                     if (i > 0) s += ", ";
@@ -654,7 +653,7 @@ statement
             [name, param, body](const std::vector<Variant>&, Environment& env) {
                 env.DefFunction(name, param, body);
             },
-            [name, param, body](const std::vector<ExpressionPtr>&) {
+            [name, param, body](const std::vector<ExpressionPtr>&, Environment&) {
                 return "DEF " + name + "(" + param + ") = " + body->List();
             }));
     }
@@ -664,14 +663,14 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().End();
             },
-            [](const std::vector<ExpressionPtr>&) { return "END"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "END"; }));
     }
     | KW_STOP {
         $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
             [](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Stop();
             },
-            [](const std::vector<ExpressionPtr>&) { return "STOP"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "STOP"; }));
     }
     /* EXIT triggers a clean shutdown via the exit flag rather than std::exit(). */
     | KW_EXIT {
@@ -679,14 +678,14 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().SetExitFlag(true);
             },
-            [](const std::vector<ExpressionPtr>&) { return "EXIT"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "EXIT"; }));
     }
     | KW_REM {
         std::string text = *$1;
         delete $1;
         $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
             [](const std::vector<Variant>&, Environment&) {},
-            [text](const std::vector<ExpressionPtr>&) { return "REM" + text; }));
+            [text](const std::vector<ExpressionPtr>&, Environment&) { return "REM" + text; }));
     }
     /* READ / RESTORE */
     | KW_READ targetlist {
@@ -700,7 +699,7 @@ statement
                     env.Assign(lv, val);
                 }
             },
-            [targets](const std::vector<ExpressionPtr>&) {
+            [targets](const std::vector<ExpressionPtr>&, Environment&) {
                 std::string s = "READ ";
                 for (size_t i = 0; i < targets.size(); ++i) {
                     if (i > 0) s += ", ";
@@ -714,7 +713,7 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                 env.GetDataManager().RestoreData(-1, true);
             },
-            [](const std::vector<ExpressionPtr>&) { return "RESTORE"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "RESTORE"; }));
     }
     | KW_RESTORE INTEGER {
         int lineNumber = (int)$2;
@@ -722,7 +721,7 @@ statement
             [lineNumber](const std::vector<Variant>&, Environment& env) {
                 env.GetDataManager().RestoreData(lineNumber, true);
             },
-            [lineNumber](const std::vector<ExpressionPtr>&) {
+            [lineNumber](const std::vector<ExpressionPtr>&, Environment&) {
                 return "RESTORE " + std::to_string(lineNumber);
             }));
     }
@@ -732,21 +731,21 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                 env.Randomize(-1);
             },
-            [](const std::vector<ExpressionPtr>&) { return "RANDOMIZE"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "RANDOMIZE"; }));
     }
     | KW_RANDOMIZE expr {
         $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{take_expr($2)},
             [](const std::vector<Variant>& args, Environment& env) {
                 env.Randomize(static_cast<long>(args[0].GetInteger()));
             },
-            [](const std::vector<ExpressionPtr>& args) {
+            [](const std::vector<ExpressionPtr>& args, Environment& env) {
                 return "RANDOMIZE " + args[0]->List();
             }));
     }
     | KW_CLEAR {
         $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
             [](const std::vector<Variant>&, Environment& env) { env.ClearVariables(); },
-            [](const std::vector<ExpressionPtr>&) { return "CLEAR"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "CLEAR"; }));
     }
     | KW_CLS {
         $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
@@ -757,7 +756,7 @@ statement
                 std::system("clear");
 #endif
             },
-            [](const std::vector<ExpressionPtr>&) { return "CLS"; }));
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "CLS"; }));
     }
     /* WHILE / WEND */
     | KW_WHILE expr {
@@ -771,7 +770,7 @@ statement
             [whileId](const std::vector<Variant>& args, Environment& env) {
                 env.GetProgramManager().While(args[0], env.GetProgramManager().GetWhileFrame(whileId).m_wendip);
             },
-            [](const std::vector<ExpressionPtr>& args) {
+            [](const std::vector<ExpressionPtr>& args, Environment& env) {
                 return "WHILE " + args[0]->List();
             });
 
@@ -791,7 +790,7 @@ statement
             [whileId](const std::vector<Variant>&, Environment& env) {
                 env.GetProgramManager().Wend(env.GetProgramManager().GetWhileFrame(whileId).m_whileip);
             },
-            [](const std::vector<ExpressionPtr>&) { return "WEND"; });
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "WEND"; });
 
         int lineNumber = env.GetProgramManager().GetCurrentParseLineNumber();
         env.GetProgramManager().GetWhileFrame(whileId).m_wendip = RuntimeIP(lineNumber, wendStatement);
@@ -803,14 +802,14 @@ statement
             [](const std::vector<Variant>&, Environment& env) {
                env.GetProgramManager().Tron();
             },
-            [](const std::vector<ExpressionPtr>&) { return "TRON"; }));        
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "TRON"; }));        
     }
     | KW_TROFF {
         $$ = new_stmt(std::make_shared<Statement>(std::vector<ExpressionPtr>{},
             [](const std::vector<Variant>&, Environment& env) {
                env.GetProgramManager().Troff();
             },
-            [](const std::vector<ExpressionPtr>&) { return "TROFF"; }));    
+            [](const std::vector<ExpressionPtr>&, Environment&) { return "TROFF"; }));    
     }    
     ;
 
@@ -914,6 +913,7 @@ printargs
         delete $1;
     }
     | printlist ';' {
+        $1->back().semicolon = true;
         $$ = new PrintArgs{std::move(*$1), false};
         delete $1;
     }

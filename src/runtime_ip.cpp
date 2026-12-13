@@ -75,12 +75,4 @@ bool RuntimeIP::Goto(ProgramLineMap& programLines, int lineNumber)
     return Valid(programLines);
 }
 
-void RuntimeIP::Debug(ProgramLineMap& programLines) const {
-    if (Valid(programLines)) {
-        if (StatementPtr stmt = m_statement.lock()) {
-            std::cout << m_lineNumber << ": " << stmt->List(false) << "\n";
-        }
-    }
-}
-
 } // namespace Basic

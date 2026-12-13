@@ -37,6 +37,7 @@ class Statement;
 
 using ExpressionPtr = std::shared_ptr<Expression>;
 using StatementPtr  = std::shared_ptr<Statement>;
+using WeakStatementPtr  = std::weak_ptr<Statement>;
 using ProgramLineMap = std::map<int, StatementPtr>;
 
 } // namespace Basic

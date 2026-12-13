@@ -143,7 +143,7 @@ void Environment::Assign(const AssignTarget& target, const Variant& val) {
 void Environment::ClearVariables() {
     m_variables.clear();
     m_arrays.clear();
-    m_dataManager.ClearData();
+    m_dataManager.RestoreData();    
 }
 
 // Used by RUN: Microsoft BASIC's RUN is equivalent to "CLEAR: GOTO <line>" --

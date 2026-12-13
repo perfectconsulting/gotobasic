@@ -70,7 +70,7 @@ public:
     void Load(const std::string& fileName);
     void Save(const std::string& fileName);
     void ListProgram(std::ostream& stream, int first = -1, int last = -1) const;
-    void Run();
+    void Run(bool clearEnvironment = true);
     void New();
     void Tron() { m_debug = true; }
     void Troff() { m_debug = false; }
@@ -112,6 +112,10 @@ public:
 
     void SetExitFlag(bool flag) { m_exit = flag; }
     bool GetExitFlag() const { return m_exit; }
+
+    void Debug();
+    // This has to use a Statement* as the use case requires it to be passed a this pointer.
+    std::string DecorateListString(const std::string s, const Statement* stmt) const;
 
 private:
     struct ForFrame {

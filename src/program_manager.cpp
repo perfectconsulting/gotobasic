@@ -31,6 +31,7 @@
 #include "statement.hpp"
 #include "environment.hpp"
 #include "flex_interface.h"
+#include "console_style.hpp"
 
 #ifdef _WIN32
     #include <conio.h>
@@ -103,7 +104,7 @@ void ProgramManager::ProcessPendingLoadSave() {
 void ProgramManager::Load(const std::string& fileName) {
     FILE* file = std::fopen(fileName.c_str(), "r");
     if (!file) { 
-        std::cout << "LOAD: cannot open file '" << fileName << "'\n"; return;
+        std::cout << "LOAD: cannot open file '" << fileName << "'" << std::endl; return;
     }
 
     ClearProgram();
@@ -124,7 +125,7 @@ void ProgramManager::Load(const std::string& fileName) {
     std::fclose(file);
 
     if (!result) {
-        std::cout << "Loaded " << fileName << " with errors\n";
+        std::cout << "Loaded " << fileName << " with errors" << std::endl;
     }
 
 }
@@ -134,7 +135,7 @@ void ProgramManager::Save(const std::string& fileName) {
     file.open(fileName);
     ListProgram(file);
     file.close();
-    std::cout << "Saved to " << fileName << "\n";
+    std::cout << "Saved to " << fileName << std::endl;
 }
 
 void ProgramManager::ListProgram(std::ostream& stream, int first, int last) const {
@@ -149,7 +150,7 @@ void ProgramManager::ListProgram(std::ostream& stream, int first, int last) cons
             stream << dataLines;
         }
 
-        stream << lineNum << " " << stmt->List() << "\n";
+        stream << lineNum << " " << stmt->List(m_environment) << std::endl;
         lastLineNum = lineNum;
     }
 
@@ -159,18 +160,22 @@ void ProgramManager::ListProgram(std::ostream& stream, int first, int last) cons
     }    
 }
 
-void ProgramManager::Run() {
+void ProgramManager::Run(bool clearEnvironment) {
     g_break_requested = 0;
-    std::srand(std::time({}));
-    m_environment.ResetVariablesAndArrays();
-    m_environment.GetDataManager().RestoreData(-1, false);
-    
-    while(!m_gosubStack.empty()) {
-        m_gosubStack.pop();
-    }
+    if(clearEnvironment)
+    {
+        m_environment.ClearVariables();
+        std::srand(std::time({}));
+        m_environment.ResetVariablesAndArrays();
+        m_environment.GetDataManager().RestoreData(-1, false);
 
-    while(!m_forStack.empty()) {
-        m_forStack.pop();
+        while(!m_gosubStack.empty()) {
+            m_gosubStack.pop();
+        }
+
+        while(!m_forStack.empty()) {
+            m_forStack.pop();
+        }        
     }
 
     m_ip.Goto(m_programLines, 0);
@@ -188,10 +193,7 @@ void ProgramManager::Run() {
                 throw RuntimeError(m_environment, "Internal error: current statement no longer exists");
             }
 
-            if(m_debug) {
-                m_ip.Debug(m_programLines);
-                WaitForKey();
-            }            
+            Debug();
 
             currentStatement->Execute(m_environment);
 
@@ -205,7 +207,7 @@ void ProgramManager::Run() {
             m_proccessNextStatement = true;
         }
     } catch (RuntimeError& e) {      
-        std::cout << "Runtime error: " << e.what() << "\n";
+        std::cout << "Runtime error: " << e.what() << std::endl;
     }
 }
 
@@ -251,7 +253,7 @@ void ProgramManager::End() {
 }
 
 void ProgramManager::Stop() {
-    std::cout << "STOP at line " << GetRuntimeLineNumberAsString() << "\n";
+    std::cout << "STOP at line " << GetRuntimeLineNumberAsString() << std::endl;
     End();
 }
 
@@ -331,4 +333,23 @@ void ProgramManager::Wend(RuntimeIP& whileip) {
     m_proccessNextStatement = false;
 }
 
-} // namespace Basic
+void ProgramManager::Debug(void) {
+    if(m_debug) {
+        auto it = m_programLines.find(m_ip.GetLineNumber());
+        if(it != m_programLines.end()) {
+            if (it->first > 0) std::cout << it->first << " ";
+            std::cout << it->second->List(m_environment) << std::endl;
+
+            int key = WaitForKey();
+            if(key == static_cast<int>('x') || key == static_cast<int>('X')) {
+                m_debug = false;
+            }
+        }
+    }
+}
+
+std::string ProgramManager::DecorateListString(const std::string s, const Statement* stmt) const {
+    return m_ip.GetStatement().get() == stmt ? HighlightOn() + s + HighlightOff() : s;
+}
+
+} // namespace Basic 

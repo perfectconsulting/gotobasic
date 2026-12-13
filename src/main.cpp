@@ -38,9 +38,9 @@ static void onSigInt(int) { g_break_requested = 1; }
 #include "parse_error.hpp"
 
 int main(int argc, char* argv[]) {
-    std::cout << "GOTO BASIC Interpreter " << GOTOBASIC_VERSION_STRING << "\n";
-    std::cout << "An implementation of extended Dartmouth BASIC using C++, FLEX and BISON\n";
-    std::cout << "Written by Steven James\n\n";
+    std::cout << "GOTO BASIC Interpreter " << GOTOBASIC_VERSION_STRING << std::endl;
+    std::cout << "An implementation of extended Dartmouth BASIC using C++, FLEX and BISON" << std::endl;
+    std::cout << "Written by Steven James" << std::endl << std::endl;
 
     std::signal(SIGINT, onSigInt);
 
@@ -56,10 +56,9 @@ int main(int argc, char* argv[]) {
     while (!env.GetProgramManager().GetExitFlag()) {
         std::cout << ">" << std::flush;
         if (!std::getline(std::cin, line)) break;
-        line += "\n";
-        ParseLine(line, env);
+        ParseLine(line + "\n", env);
         env.GetProgramManager().ProcessPendingLoadSave();
-        std::cout << "OK\n";
+        std::cout << "OK" << std::endl;
     }
     return 0;
 }
